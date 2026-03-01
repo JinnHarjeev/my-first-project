@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BATCOMPUTER // Mission Control</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --bat-black: #0a0a0f;
+      --bat-dark: #12121a;
+      --bat-gray: #1a1a2e;
+      --bat-mid: #2a2a3e;
+      --bat-light: #3a3a5e;
+      --bat-yellow: #f5c518;
+      --bat-yellow-dim: #c49e10;
+      --bat-yellow-glow: rgba(245, 197, 24, 0.3);
+      --bat-red: #ff2d55;
+      --bat-orange: #ff9500;
+      --bat-green: #30d158;
+      --bat-blue: #0a84ff;
+      --bat-text: #e0e0e8;
+      --bat-text-dim: #8888a0;
+      --bat-border: #2a2a40;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bat-black);
+      color: var(--bat-text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Bat Signal Background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 50% 50%, rgba(245, 197, 24, 0.03) 0%, transparent 50%);
+      animation: signalPulse 8s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes signalPulse {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Scanline Effect */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.05) 2px,
+        rgba(0,0,0,0.05) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ---- HEADER ---- */
+    .header {
+      text-align: center;
+      padding: 30px 0 20px;
+      border-bottom: 1px solid var(--bat-border);
+      margin-bottom: 30px;
+      position: relative;
+    }
+
+    .bat-logo {
+      font-size: 48px;
+      margin-bottom: 5px;
+      filter: drop-shadow(0 0 20px var(--bat-yellow-glow));
+      animation: batFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes batFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .header h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: var(--bat-yellow);
+      text-shadow: 0 0 30px var(--bat-yellow-glow);
+      text-transform: uppercase;
+    }
+
+    .header .subtitle {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 14px;
+      color: var(--bat-text-dim);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-top: 5px;
+    }
+
+    .system-status {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 15px;
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      color: var(--bat-text-dim);
+    }
+
+    .system-status .status-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--bat-green);
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ---- STATS BAR ---- */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: var(--bat-dark);
+      border: 1px solid var(--bat-border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 2px;
+    }
+
+    .stat-card.total::before { background: var(--bat-yellow); }
+    .stat-card.active::before { background: var(--bat-blue); }
+    .stat-card.completed::before { background: var(--bat-green); }
+    .stat-card.overdue::before { background: var(--bat-red); }
+
+    .stat-number {
+      font-family: 'Orbitron', monospace;
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    .stat-card.total .stat-number { color: var(--bat-yellow); }
+    .stat-card.active .stat-number { color: var(--bat-blue); }
+    .stat-card.completed .stat-number { color: var(--bat-green); }
+    .stat-card.overdue .stat-number { color: var(--bat-red); }
+
+    .stat-label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--bat-text-dim);
+      margin-top: 4px;
+    }
+
+    /* ---- CONTROLS ---- */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 25px;
+      align-items: center;
+    }
+
+    .btn {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 10px 20px;
+      border: 1px solid var(--bat-border);
+      border-radius: 6px;
+      background: var(--bat-dark);
+      color: var(--bat-text);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--bat-yellow);
+      box-shadow: 0 0 15px var(--bat-yellow-glow);
+    }
+
+    .btn-primary {
+      background: var(--bat-yellow);
+      color: var(--bat-black);
+      border-color: var(--bat-yellow);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--bat-yellow-dim);
+      box-shadow: 0 0 25px var(--bat-yellow-glow);
+    }
+
+    .btn-danger {
+      border-color: var(--bat-red);
+      color: var(--bat-red);
+    }
+
+    .btn-danger:hover {
+      background: var(--bat-red);
+      color: white;
+      box-shadow: 0 0 15px rgba(255, 45, 85, 0.3);
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 16px;
+      border: 1px solid var(--bat-border);
+      border-radius: 6px;
+      background: var(--bat-dark);
+      color: var(--bat-text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      letter-spacing: 1px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .search-box:focus {
+      border-color: var(--bat-yellow);
+      box-shadow: 0 0 10px var(--bat-yellow-glow);
+    }
+
+    .search-box::placeholder { color: var(--bat-text-dim); }
+
+    .filter-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid var(--bat-border);
+      border-radius: 6px;
+      background: var(--bat-dark);
+      color: var(--bat-text-dim);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .filter-btn:hover { color: var(--bat-text); border-color: var(--bat-light); }
+    .filter-btn.active { color: var(--bat-yellow); border-color: var(--bat-yellow); background: rgba(245, 197, 24, 0.08); }
+
+    select.filter-select {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid var(--bat-border);
+      border-radius: 6px;
+      background: var(--bat-dark);
+      color: var(--bat-text);
+      cursor: pointer;
+      outline: none;
+    }
+
+    select.filter-select:focus { border-color: var(--bat-yellow); }
+
+    /* ---- TASK LIST ---- */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      background: var(--bat-dark);
+      border: 1px solid var(--bat-border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .task-item::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0;
+      width: 4px;
+      height: 100%;
+    }
+
+    .task-item.priority-critical::before { background: var(--bat-red); }
+    .task-item.priority-high::before { background: var(--bat-orange); }
+    .task-item.priority-medium::before { background: var(--bat-yellow); }
+    .task-item.priority-low::before { background: var(--bat-green); }
+
+    .task-item:hover {
+      border-color: var(--bat-light);
+      transform: translateX(4px);
+      box-shadow: -4px 0 20px rgba(0,0,0,0.3);
+    }
+
+    .task-item.completed-task {
+      opacity: 0.5;
+    }
+
+    .task-item.completed-task .task-name {
+      text-decoration: line-through;
+    }
+
+    .task-item.overdue-task {
+      border-color: rgba(255, 45, 85, 0.3);
+      box-shadow: inset 0 0 20px rgba(255, 45, 85, 0.05);
+    }
+
+    .task-check {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--bat-light);
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+
+    .task-check:hover {
+      border-color: var(--bat-yellow);
+      box-shadow: 0 0 10px var(--bat-yellow-glow);
+    }
+
+    .task-check.checked {
+      background: var(--bat-yellow);
+      border-color: var(--bat-yellow);
+    }
+
+    .task-check.checked::after {
+      content: '\\2713';
+      color: var(--bat-black);
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .task-body { min-width: 0; }
+
+    .task-name {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      word-wrap: break-word;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--bat-text-dim);
+    }
+
+    .task-meta span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .priority-badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .priority-badge.critical { background: rgba(255,45,85,0.15); color: var(--bat-red); border: 1px solid rgba(255,45,85,0.3); }
+    .priority-badge.high { background: rgba(255,149,0,0.15); color: var(--bat-orange); border: 1px solid rgba(255,149,0,0.3); }
+    .priority-badge.medium { background: rgba(245,197,24,0.15); color: var(--bat-yellow); border: 1px solid rgba(245,197,24,0.3); }
+    .priority-badge.low { background: rgba(48,209,88,0.15); color: var(--bat-green); border: 1px solid rgba(48,209,88,0.3); }
+
+    .category-badge {
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(10, 132, 255, 0.12);
+      color: var(--bat-blue);
+      border: 1px solid rgba(10, 132, 255, 0.25);
+    }
+
+    .due-overdue { color: var(--bat-red) !important; font-weight: 600; }
+    .due-soon { color: var(--bat-orange) !important; font-weight: 600; }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .task-action-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--bat-border);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--bat-text-dim);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .task-action-btn:hover {
+      border-color: var(--bat-yellow);
+      color: var(--bat-yellow);
+    }
+
+    .task-action-btn.delete:hover {
+      border-color: var(--bat-red);
+      color: var(--bat-red);
+    }
+
+    /* ---- MODAL ---- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal {
+      background: var(--bat-dark);
+      border: 1px solid var(--bat-yellow);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 0 60px var(--bat-yellow-glow), 0 20px 60px rgba(0,0,0,0.5);
+      animation: modalIn 0.3s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--bat-border);
+    }
+
+    .modal-header h2 {
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      letter-spacing: 3px;
+      color: var(--bat-yellow);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--bat-text-dim);
+      font-size: 24px;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+
+    .modal-close:hover { color: var(--bat-red); }
+
+    .modal-body { padding: 24px; }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--bat-text-dim);
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--bat-border);
+      border-radius: 6px;
+      background: var(--bat-gray);
+      color: var(--bat-text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--bat-yellow);
+    }
+
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .reminder-section {
+      background: var(--bat-gray);
+      border: 1px solid var(--bat-border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .reminder-section h3 {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--bat-yellow);
+      margin-bottom: 12px;
+    }
+
+    .reminder-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .reminder-chip {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--bat-border);
+      border-radius: 20px;
+      background: transparent;
+      color: var(--bat-text-dim);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .reminder-chip:hover { border-color: var(--bat-yellow); color: var(--bat-text); }
+    .reminder-chip.active { border-color: var(--bat-yellow); color: var(--bat-yellow); background: rgba(245, 197, 24, 0.08); }
+
+    .form-group .email-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-group .email-input-row input { flex: 1; }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--bat-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ---- EMPTY STATE ---- */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--bat-text-dim);
+    }
+
+    .empty-state .bat-icon {
+      font-size: 64px;
+      filter: grayscale(1) opacity(0.3);
+      margin-bottom: 16px;
+    }
+
+    .empty-state h3 {
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+      color: var(--bat-text-dim);
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      max-width: 350px;
+      margin: 0 auto;
+    }
+
+    /* ---- NOTIFICATION TOAST ---- */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      background: var(--bat-gray);
+      border: 1px solid var(--bat-yellow);
+      border-radius: 8px;
+      padding: 14px 20px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 14px;
+      color: var(--bat-text);
+      box-shadow: 0 0 20px var(--bat-yellow-glow);
+      animation: toastIn 0.4s ease, toastOut 0.4s ease 3.6s forwards;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.warning { border-color: var(--bat-red); box-shadow: 0 0 20px rgba(255,45,85,0.2); }
+
+    @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
+
+    /* ---- PROGRESS BAR ---- */
+    .progress-bar-container {
+      background: var(--bat-gray);
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--bat-yellow-dim), var(--bat-yellow));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 768px) {
+      .header h1 { font-size: 18px; letter-spacing: 4px; }
+      .system-status { flex-direction: column; gap: 8px; }
+      .controls { flex-direction: column; }
+      .filter-group { flex-wrap: wrap; }
+      .form-row { grid-template-columns: 1fr; }
+      .task-item { grid-template-columns: auto 1fr; }
+      .task-actions { grid-column: 1 / -1; justify-content: flex-end; }
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bat-black); }
+    ::-webkit-scrollbar-thumb { background: var(--bat-mid); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--bat-light); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- HEADER -->
+    <div class="header">
+      <div class="bat-logo">🦇</div>
+      <h1>Batcomputer</h1>
+      <div class="subtitle">Mission Priority Control System</div>
+      <div class="system-status">
+        <div class="status-item"><div class="status-dot"></div> System Online</div>
+        <div class="status-item" id="clock"></div>
+        <div class="status-item" id="date-display"></div>
+      </div>
+      <div class="progress-bar-container" style="max-width: 400px; margin: 14px auto 0;" title="Overall mission completion">
+        <div class="progress-bar-fill" id="overall-progress" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="stat-card total">
+        <div class="stat-number" id="stat-total">0</div>
+        <div class="stat-label">Total Missions</div>
+      </div>
+      <div class="stat-card active">
+        <div class="stat-number" id="stat-active">0</div>
+        <div class="stat-label">Active</div>
+      </div>
+      <div class="stat-card completed">
+        <div class="stat-number" id="stat-completed">0</div>
+        <div class="stat-label">Completed</div>
+      </div>
+      <div class="stat-card overdue">
+        <div class="stat-number" id="stat-overdue">0</div>
+        <div class="stat-label">Overdue</div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <button class="btn btn-primary" onclick="openModal()">+ New Mission</button>
+      <input type="text" class="search-box" id="search" placeholder="Search missions..." oninput="renderTasks()">
+      <div class="filter-group">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+        <button class="filter-btn" data-filter="active" onclick="setFilter('active', this)">Active</button>
+        <button class="filter-btn" data-filter="completed" onclick="setFilter('completed', this)">Done</button>
+        <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue', this)">Overdue</button>
+      </div>
+      <select class="filter-select" id="sort-select" onchange="renderTasks()">
+        <option value="created-desc">Newest First</option>
+        <option value="created-asc">Oldest First</option>
+        <option value="priority">Priority</option>
+        <option value="due-asc">Due Date (Soonest)</option>
+        <option value="due-desc">Due Date (Latest)</option>
+        <option value="name">Name A-Z</option>
+      </select>
+      <button class="btn btn-danger" onclick="clearCompleted()">Clear Done</button>
+    </div>
+
+    <!-- TASK LIST -->
+    <div class="task-list" id="task-list"></div>
+  </div>
+
+  <!-- ADD/EDIT MODAL -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModalOverlay(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">New Mission</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Mission Name</label>
+          <input type="text" id="task-name" placeholder="e.g. Infiltrate Arkham Asylum">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="task-desc" placeholder="Mission details..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Priority Level</label>
+            <select id="task-priority">
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select id="task-category">
+              <option value="mission">Mission</option>
+              <option value="patrol">Patrol</option>
+              <option value="investigation">Investigation</option>
+              <option value="training">Training</option>
+              <option value="equipment">Equipment</option>
+              <option value="intelligence">Intelligence</option>
+              <option value="personal">Personal</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Target Completion Date</label>
+            <input type="date" id="task-due">
+          </div>
+          <div class="form-group">
+            <label>Target Time</label>
+            <input type="time" id="task-due-time" value="23:59">
+          </div>
+        </div>
+
+        <!-- Email Reminder Section -->
+        <div class="reminder-section">
+          <h3>Email Reminders</h3>
+          <div class="form-group">
+            <label>Reminder Email</label>
+            <input type="email" id="task-email" placeholder="bruce@wayneenterprises.com">
+          </div>
+          <div class="form-group">
+            <label>Remind Me</label>
+            <div class="reminder-options">
+              <button class="reminder-chip" data-value="15m" onclick="toggleReminder(this)">15 min</button>
+              <button class="reminder-chip" data-value="30m" onclick="toggleReminder(this)">30 min</button>
+              <button class="reminder-chip active" data-value="1h" onclick="toggleReminder(this)">1 hour</button>
+              <button class="reminder-chip" data-value="1d" onclick="toggleReminder(this)">1 day</button>
+              <button class="reminder-chip" data-value="3d" onclick="toggleReminder(this)">3 days</button>
+              <button class="reminder-chip" data-value="1w" onclick="toggleReminder(this)">1 week</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Recurring Reminder</label>
+            <select id="task-recurring">
+              <option value="none">None</option>
+              <option value="daily">Daily until due</option>
+              <option value="weekly">Weekly until due</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes / Tags (comma separated)</label>
+          <input type="text" id="task-tags" placeholder="e.g. joker, urgent, gotham-east">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="save-btn" onclick="saveTask()">Deploy Mission</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    // ============================================================
+    // BATCOMPUTER TASK MANAGEMENT SYSTEM
+    // ============================================================
+
+    let tasks = JSON.parse(localStorage.getItem('batcomputer-tasks') || '[]');
+    let currentFilter = 'all';
+    let editingId = null;
+
+    const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+
+    // ---- CLOCK ----
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour12: false });
+      document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ---- TOAST NOTIFICATIONS ----
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type === 'warning' ? 'warning' : ''}`;
+      toast.innerHTML = `<span>${type === 'warning' ? '⚠️' : '🦇'}</span> ${message}`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    // ---- FILTER ----
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTasks();
+    }
+
+    // ---- MODAL ----
+    function openModal(id = null) {
+      editingId = id;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('active');
+
+      if (id) {
+        const task = tasks.find(t => t.id === id);
+        document.getElementById('modal-title').textContent = 'Edit Mission';
+        document.getElementById('save-btn').textContent = 'Update Mission';
+        document.getElementById('task-name').value = task.name;
+        document.getElementById('task-desc').value = task.description || '';
+        document.getElementById('task-priority').value = task.priority;
+        document.getElementById('task-category').value = task.category || 'mission';
+        document.getElementById('task-due').value = task.dueDate || '';
+        document.getElementById('task-due-time').value = task.dueTime || '23:59';
+        document.getElementById('task-email').value = task.email || '';
+        document.getElementById('task-tags').value = (task.tags || []).join(', ');
+        document.getElementById('task-recurring').value = task.recurring || 'none';
+
+        // Set reminder chips
+        document.querySelectorAll('.reminder-chip').forEach(chip => {
+          chip.classList.toggle('active', (task.reminders || []).includes(chip.dataset.value));
+        });
+      } else {
+        document.getElementById('modal-title').textContent = 'New Mission';
+        document.getElementById('save-btn').textContent = 'Deploy Mission';
+        document.getElementById('task-name').value = '';
+        document.getElementById('task-desc').value = '';
+        document.getElementById('task-priority').value = 'medium';
+        document.getElementById('task-category').value = 'mission';
+        document.getElementById('task-due').value = '';
+        document.getElementById('task-due-time').value = '23:59';
+        document.getElementById('task-email').value = '';
+        document.getElementById('task-tags').value = '';
+        document.getElementById('task-recurring').value = 'none';
+        document.querySelectorAll('.reminder-chip').forEach(chip => {
+          chip.classList.toggle('active', chip.dataset.value === '1h');
+        });
+      }
+
+      setTimeout(() => document.getElementById('task-name').focus(), 100);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('active');
+      editingId = null;
+    }
+
+    function closeModalOverlay(e) {
+      if (e.target === e.currentTarget) closeModal();
+    }
+
+    function toggleReminder(chip) {
+      chip.classList.toggle('active');
+    }
+
+    // ---- SAVE TASK ----
+    function saveTask() {
+      const name = document.getElementById('task-name').value.trim();
+      if (!name) {
+        showToast('Mission name is required, Dark Knight.', 'warning');
+        return;
+      }
+
+      const reminders = [];
+      document.querySelectorAll('.reminder-chip.active').forEach(chip => {
+        reminders.push(chip.dataset.value);
+      });
+
+      const tagsRaw = document.getElementById('task-tags').value;
+      const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+      const dueDate = document.getElementById('task-due').value;
+      const dueTime = document.getElementById('task-due-time').value || '23:59';
+      const email = document.getElementById('task-email').value.trim();
+      const recurring = document.getElementById('task-recurring').value;
+
+      if (editingId) {
+        const task = tasks.find(t => t.id === editingId);
+        task.name = name;
+        task.description = document.getElementById('task-desc').value.trim();
+        task.priority = document.getElementById('task-priority').value;
+        task.category = document.getElementById('task-category').value;
+        task.dueDate = dueDate;
+        task.dueTime = dueTime;
+        task.email = email;
+        task.reminders = reminders;
+        task.recurring = recurring;
+        task.tags = tags;
+        task.updatedAt = Date.now();
+        showToast('Mission updated successfully.');
+      } else {
+        const task = {
+          id: 'bat-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
+          name,
+          description: document.getElementById('task-desc').value.trim(),
+          priority: document.getElementById('task-priority').value,
+          category: document.getElementById('task-category').value,
+          dueDate,
+          dueTime,
+          email,
+          reminders,
+          recurring,
+          tags,
+          completed: false,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          remindersSent: []
+        };
+        tasks.unshift(task);
+        showToast('Mission deployed. Gotham awaits.');
+
+        // Schedule reminder notifications
+        if (dueDate && reminders.length > 0) {
+          scheduleReminders(task);
+        }
+      }
+
+      saveTasks();
+      renderTasks();
+      closeModal();
+    }
+
+    // ---- EMAIL REMINDER SYSTEM ----
+    function getMs(val) {
+      const map = { '15m': 15*60000, '30m': 30*60000, '1h': 3600000, '1d': 86400000, '3d': 3*86400000, '1w': 7*86400000 };
+      return map[val] || 0;
+    }
+
+    function scheduleReminders(task) {
+      if (!task.dueDate || !task.reminders || task.reminders.length === 0) return;
+
+      const dueDateTime = new Date(`${task.dueDate}T${task.dueTime || '23:59'}`).getTime();
+      const now = Date.now();
+
+      task.reminders.forEach(reminder => {
+        const reminderTime = dueDateTime - getMs(reminder);
+        const delay = reminderTime - now;
+
+        if (delay > 0) {
+          setTimeout(() => {
+            triggerReminder(task, reminder);
+          }, Math.min(delay, 2147483647)); // Max setTimeout value
+        }
+      });
+    }
+
+    function triggerReminder(task, reminderType) {
+      // Browser notification
+      if (Notification.permission === 'granted') {
+        new Notification('BATCOMPUTER ALERT', {
+          body: `Mission "${task.name}" is due ${reminderType} from now!`,
+          icon: '🦇'
+        });
+      }
+
+      // Show in-app toast
+      showToast(`REMINDER: "${task.name}" — due in ${reminderType}!`, 'warning');
+
+      // Compose email reminder via mailto
+      if (task.email) {
+        const subject = encodeURIComponent(`[BATCOMPUTER] Mission Reminder: ${task.name}`);
+        const body = encodeURIComponent(
+          `BATCOMPUTER MISSION REMINDER\n` +
+          `================================\n\n` +
+          `Mission: ${task.name}\n` +
+          `Priority: ${task.priority.toUpperCase()}\n` +
+          `Category: ${task.category}\n` +
+          `Due: ${task.dueDate} at ${task.dueTime || '23:59'}\n` +
+          `Reminder: ${reminderType} before deadline\n\n` +
+          `Description:\n${task.description || 'No description provided.'}\n\n` +
+          `--- Sent by Batcomputer Mission Control ---`
+        );
+        window.open(`mailto:${task.email}?subject=${subject}&body=${body}`, '_blank');
+      }
+
+      // Track that reminder was sent
+      const t = tasks.find(x => x.id === task.id);
+      if (t) {
+        if (!t.remindersSent) t.remindersSent = [];
+        t.remindersSent.push({ type: reminderType, sentAt: Date.now() });
+        saveTasks();
+      }
+    }
+
+    // Request notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    // ---- TOGGLE COMPLETE ----
+    function toggleComplete(id) {
+      const task = tasks.find(t => t.id === id);
+      task.completed = !task.completed;
+      task.updatedAt = Date.now();
+      if (task.completed) {
+        showToast(`Mission "${task.name}" accomplished.`);
+      }
+      saveTasks();
+      renderTasks();
+    }
+
+    // ---- DELETE TASK ----
+    function deleteTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (confirm(`Abort mission "${task.name}"? This cannot be undone.`)) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTasks();
+        showToast('Mission aborted.');
+      }
+    }
+
+    // ---- CLEAR COMPLETED ----
+    function clearCompleted() {
+      const completed = tasks.filter(t => t.completed);
+      if (completed.length === 0) {
+        showToast('No completed missions to clear.', 'warning');
+        return;
+      }
+      if (confirm(`Archive ${completed.length} completed mission(s)?`)) {
+        tasks = tasks.filter(t => !t.completed);
+        saveTasks();
+        renderTasks();
+        showToast(`${completed.length} mission(s) archived.`);
+      }
+    }
+
+    // ---- SEND QUICK EMAIL ----
+    function sendQuickEmail(id) {
+      const task = tasks.find(t => t.id === id);
+      const email = task.email || '';
+      const subject = encodeURIComponent(`[BATCOMPUTER] Mission Brief: ${task.name}`);
+      const body = encodeURIComponent(
+        `BATCOMPUTER MISSION BRIEF\n` +
+        `================================\n\n` +
+        `Mission: ${task.name}\n` +
+        `Priority: ${task.priority.toUpperCase()}\n` +
+        `Category: ${task.category}\n` +
+        `Due: ${task.dueDate || 'No deadline'} ${task.dueTime ? 'at ' + task.dueTime : ''}\n` +
+        `Status: ${task.completed ? 'COMPLETED' : 'ACTIVE'}\n\n` +
+        `Description:\n${task.description || 'No description provided.'}\n\n` +
+        `Tags: ${(task.tags || []).join(', ') || 'None'}\n\n` +
+        `--- Sent by Batcomputer Mission Control ---`
+      );
+      window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+      showToast('Email reminder composed.');
+    }
+
+    // ---- DUE DATE HELPERS ----
+    function getDueStatus(task) {
+      if (!task.dueDate || task.completed) return '';
+      const now = new Date();
+      const due = new Date(`${task.dueDate}T${task.dueTime || '23:59'}`);
+      const diff = due - now;
+      if (diff < 0) return 'overdue';
+      if (diff < 86400000) return 'due-today';
+      if (diff < 3 * 86400000) return 'due-soon';
+      return '';
+    }
+
+    function formatDueDate(task) {
+      if (!task.dueDate) return '';
+      const due = new Date(`${task.dueDate}T${task.dueTime || '23:59'}`);
+      const now = new Date();
+      const diff = due - now;
+      const days = Math.ceil(diff / 86400000);
+
+      let label = due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      if (task.dueTime && task.dueTime !== '23:59') {
+        label += ' ' + due.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      if (task.completed) return label;
+      if (diff < 0) return `${label} (OVERDUE)`;
+      if (days === 0) return `${label} (TODAY)`;
+      if (days === 1) return `${label} (TOMORROW)`;
+      if (days <= 7) return `${label} (${days}d left)`;
+      return label;
+    }
+
+    // ---- PERSISTENCE ----
+    function saveTasks() {
+      localStorage.setItem('batcomputer-tasks', JSON.stringify(tasks));
+    }
+
+    // ---- RENDER ----
+    function renderTasks() {
+      const searchTerm = document.getElementById('search').value.toLowerCase();
+      const sortBy = document.getElementById('sort-select').value;
+
+      let filtered = tasks.filter(task => {
+        // Filter
+        if (currentFilter === 'active' && task.completed) return false;
+        if (currentFilter === 'completed' && !task.completed) return false;
+        if (currentFilter === 'overdue' && (task.completed || getDueStatus(task) !== 'overdue')) return false;
+
+        // Search
+        if (searchTerm) {
+          const haystack = `${task.name} ${task.description} ${task.category} ${(task.tags || []).join(' ')}`.toLowerCase();
+          return haystack.includes(searchTerm);
+        }
+        return true;
+      });
+
+      // Sort
+      filtered.sort((a, b) => {
+        switch (sortBy) {
+          case 'priority':
+            if (a.completed !== b.completed) return a.completed ? 1 : -1;
+            return (PRIORITY_ORDER[a.priority] || 99) - (PRIORITY_ORDER[b.priority] || 99);
+          case 'due-asc':
+            if (!a.dueDate) return 1;
+            if (!b.dueDate) return -1;
+            return new Date(a.dueDate) - new Date(b.dueDate);
+          case 'due-desc':
+            if (!a.dueDate) return 1;
+            if (!b.dueDate) return -1;
+            return new Date(b.dueDate) - new Date(a.dueDate);
+          case 'name':
+            return a.name.localeCompare(b.name);
+          case 'created-asc':
+            return a.createdAt - b.createdAt;
+          case 'created-desc':
+          default:
+            return b.createdAt - a.createdAt;
+        }
+      });
+
+      const list = document.getElementById('task-list');
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="bat-icon">🦇</div>
+            <h3>${searchTerm ? 'No Matches Found' : 'All Clear, Dark Knight'}</h3>
+            <p>${searchTerm ? 'No missions match your search.' : 'Gotham is safe... for now. Deploy a new mission to get started.'}</p>
+          </div>
+        `;
+      } else {
+        list.innerHTML = filtered.map(task => {
+          const dueStatus = getDueStatus(task);
+          const dueLabel = formatDueDate(task);
+          const isOverdue = dueStatus === 'overdue';
+          const isDueSoon = dueStatus === 'due-soon' || dueStatus === 'due-today';
+
+          return `
+            <div class="task-item priority-${task.priority} ${task.completed ? 'completed-task' : ''} ${isOverdue && !task.completed ? 'overdue-task' : ''}">
+              <div class="task-check ${task.completed ? 'checked' : ''}" onclick="toggleComplete('${task.id}')"></div>
+              <div class="task-body">
+                <div class="task-name">${escapeHtml(task.name)}</div>
+                <div class="task-meta">
+                  <span class="priority-badge ${task.priority}">${task.priority}</span>
+                  <span class="category-badge">${task.category || 'mission'}</span>
+                  ${dueLabel ? `<span class="${isOverdue ? 'due-overdue' : ''} ${isDueSoon ? 'due-soon' : ''}">📅 ${dueLabel}</span>` : ''}
+                  ${task.email ? '<span>📧 Reminder set</span>' : ''}
+                  ${task.recurring && task.recurring !== 'none' ? `<span>🔁 ${task.recurring}</span>` : ''}
+                  ${(task.tags || []).length > 0 ? `<span>🏷️ ${task.tags.join(', ')}</span>` : ''}
+                </div>
+                ${task.description ? `<div style="font-size:13px;color:var(--bat-text-dim);margin-top:6px;line-height:1.4;">${escapeHtml(task.description).substring(0, 120)}${task.description.length > 120 ? '...' : ''}</div>` : ''}
+              </div>
+              <div class="task-actions">
+                ${task.email ? `<button class="task-action-btn" onclick="sendQuickEmail('${task.id}')" title="Send email reminder">📧</button>` : ''}
+                <button class="task-action-btn" onclick="openModal('${task.id}')" title="Edit mission">✏️</button>
+                <button class="task-action-btn delete" onclick="deleteTask('${task.id}')" title="Abort mission">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateStats();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---- UPDATE STATS ----
+    function updateStats() {
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.completed).length;
+      const overdue = tasks.filter(t => !t.completed && getDueStatus(t) === 'overdue').length;
+      const active = total - completed;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-active').textContent = active;
+      document.getElementById('stat-completed').textContent = completed;
+      document.getElementById('stat-overdue').textContent = overdue;
+
+      const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+      document.getElementById('overall-progress').style.width = progress + '%';
+    }
+
+    // ---- CHECK OVERDUE REMINDERS ----
+    function checkOverdueAlerts() {
+      tasks.forEach(task => {
+        if (!task.completed && getDueStatus(task) === 'overdue') {
+          const lastAlert = task._lastOverdueAlert || 0;
+          if (Date.now() - lastAlert > 3600000) { // Alert once per hour
+            task._lastOverdueAlert = Date.now();
+            showToast(`ALERT: Mission "${task.name}" is OVERDUE!`, 'warning');
+          }
+        }
+      });
+    }
+
+    // Re-schedule all existing reminders on page load
+    function rescheduleAllReminders() {
+      tasks.forEach(task => {
+        if (!task.completed && task.dueDate && task.reminders && task.reminders.length > 0) {
+          scheduleReminders(task);
+        }
+      });
+    }
+
+    // ---- KEYBOARD SHORTCUTS ----
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+        e.preventDefault();
+        openModal();
+      }
+    });
+
+    // ---- INIT ----
+    renderTasks();
+    rescheduleAllReminders();
+    setInterval(checkOverdueAlerts, 60000); // Check every minute
+    checkOverdueAlerts();
+  </script>
+</body>
+</html>
